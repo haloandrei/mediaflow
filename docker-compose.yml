@@ -1,0 +1,22 @@
+services:
+  mediaflow:
+    build: .
+    container_name: mediaflow
+    restart: unless-stopped
+    ports:
+      - "3344:3344"
+    environment:
+      NODE_ENV: production
+      PORT: 3344
+      DATA_FILE: /app/data/mediaflow.json
+    env_file:
+      - path: .env
+        required: true
+        format: raw
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - mediaflow-data:/app/data
+
+volumes:
+  mediaflow-data:

@@ -1,40 +1,68 @@
-# Codex STE Repository Template
+# MediaFlow
 
-This repository contains reusable writing rules for coding agents.
-It uses Simplified Technical English principles for clear project prose.
+MediaFlow manages media production pipelines and queued content requests.
 
-## Included Files
+## Features
 
-- `AGENTS.md` gives repository instructions to coding agents.
-- `ste-writing-skill.md` defines the writing rules.
-- `ste-lint.py` checks prose for common rule violations.
+- Manage queued content requests with 3-stage breadcrumb progress tracking.
+- Track media project phases with radial depletion progress meters.
+- Control organizations and user roles for administrators, associates, and viewers.
+- Protect private projects with custom viewer access lists.
+- Authenticate sessions with the shared haloandrei.com identity service.
 
-## Use the Template
+## Architecture
 
-1. Select **Use this template** on GitHub.
-2. Create a repository from the template.
-3. Add your project-specific instructions to `AGENTS.md`.
-4. Keep the writing and commit rules that your project needs.
+MediaFlow uses React 19 on Vite for the client interface.
+The backend runs Express on Node.js.
+The server stores project state in a local JSON file.
 
-## Check Prose
+## Development Setup
 
-The linter requires Python 3 and has no external dependencies.
-
-Run it against one or more files:
+Install the dependencies:
 
 ```shell
-python ste-lint.py README.md AGENTS.md
+npm install
 ```
 
-The report shows each rule count and a total count.
-Review each reported violation before you commit the prose.
+Start the development servers:
 
-## Adapt the Rules
+```shell
+npm run dev
+```
 
-The default skill supports strict and STE-flavored modes.
-Use strict mode for procedures, safety text, and error messages.
-Use STE-flavored mode for general documentation.
+The web client runs on `http://localhost:5173`.
+The API server listens on `http://localhost:3344`.
 
-ASD-STE100 is a copyrighted standard.
-This repository contains an independent summary, not the standard text.
-See the [official ASD-STE100 website](https://asd-ste100.org) for standard information.
+## Tests
+
+Run the unit and API test suite:
+
+```shell
+npm test
+```
+
+Run the end-to-end browser tests:
+
+```shell
+npm run test:e2e
+```
+
+Run the prose linter on documentation files:
+
+```shell
+npm run lint:prose
+```
+
+## Production Build
+
+Build the static client bundle:
+
+```shell
+npm run build
+```
+
+Run the production service:
+
+```shell
+npm start
+```

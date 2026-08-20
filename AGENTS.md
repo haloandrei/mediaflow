@@ -5,6 +5,20 @@
 Read the project documentation before you plan or change the repository.
 Keep code and documentation consistent with accepted project decisions.
 
+MediaFlow is a React and Express application.
+The production server listens on port `3344`.
+The public application name is `mediaflow.haloandrei.com`.
+
+Keep shared data types in `src/types.ts`.
+Keep API routes under `/api/v1`.
+Keep demonstration records in `server/seed.ts`.
+Validate shared sessions through haloandrei.com OAuth.
+Store organization roles and permissions in the MediaFlow data store.
+Enforce role permissions in the API.
+
+Run the type check, API tests, and production build after code changes.
+Run the browser test after interface or workflow changes.
+
 ## Writing
 
 Use `ste-writing-skill.md` for project prose.
