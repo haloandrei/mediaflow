@@ -192,11 +192,11 @@ export const api = {
 
   async createMediaProject(data: {
     title: string;
-    thumbnailUrl: string;
+    thumbnailUrl?: string;
     videoUrl?: string;
-    phases: ProjectPhaseProgress[];
-    assignedTeam: string;
-    dueDate: string;
+    phases?: ProjectPhaseProgress[];
+    assignedTeam?: string;
+    dueDate?: string;
     isPublic?: boolean;
     allowedViewers?: string[];
     organizationId?: string;

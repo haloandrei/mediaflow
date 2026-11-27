@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { api, setActiveOrgHeader } from "./api.ts";
 import { MediaPipelineStudio } from "./components/MediaPipelineStudio.tsx";
+import { OaiflowFileControl } from "./components/OaiflowFileControl.tsx";
 import {
   type ContentRequest,
   type MediaProject,
@@ -859,15 +860,21 @@ export function App() {
                     <article key={project.id} className="project-card">
                       {/* 16:9 Media Thumbnail */}
                       <div className="project-thumbnail-wrap">
-                        <img
-                          src={project.thumbnailUrl}
-                          alt={project.title}
-                          className="project-thumbnail-img"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src =
-                              "https://images.unsplash.com/photo-1536240478700-b869070f9279?auto=format&fit=crop&w=800&q=80";
-                          }}
-                        />
+                        {project.thumbnailUrl ? (
+                          <img
+                            src={project.thumbnailUrl}
+                            alt={project.title}
+                            className="project-thumbnail-img"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src =
+                                "https://images.unsplash.com/photo-1536240478700-b869070f9279?auto=format&fit=crop&w=800&q=80";
+                            }}
+                          />
+                        ) : (
+                          <div className="project-cover-empty">
+                            <Film size={28} />
+                          </div>
+                        )}
                         <div className="thumbnail-gradient-overlay">
                           <div className="thumbnail-top-badges">
                             <span className={`visibility-badge ${project.isPublic ? "public" : "private"}`}>
@@ -973,7 +980,13 @@ export function App() {
                 {filteredProjects.map((project) => (
                   <article key={project.id} className="project-card">
                     <div className="project-thumbnail-wrap">
-                      <img src={project.thumbnailUrl} alt={project.title} className="project-thumbnail-img" />
+                      {project.thumbnailUrl ? (
+                        <img src={project.thumbnailUrl} alt={project.title} className="project-thumbnail-img" />
+                      ) : (
+                        <div className="project-cover-empty">
+                          <Film size={28} />
+                        </div>
+                      )}
                       <div className="thumbnail-gradient-overlay">
                         <span className={`visibility-badge ${project.isPublic ? "public" : "private"}`}>
                           {project.isPublic ? <Globe size={11} /> : <Lock size={11} />}
@@ -1616,18 +1629,16 @@ function MediaProjectModal({
   onSubmit: (data: any) => void;
 }) {
   const [title, setTitle] = useState(editingProject?.title || "");
-  const [thumbnailUrl, setThumbnailUrl] = useState(
-    editingProject?.thumbnailUrl || "https://images.unsplash.com/photo-1536240478700-b869070f9279?auto=format&fit=crop&w=800&q=80"
-  );
+  const [thumbnailUrl, setThumbnailUrl] = useState(editingProject?.thumbnailUrl || "");
   const [videoUrl, setVideoUrl] = useState(editingProject?.videoUrl || "");
+  const [coverFilename, setCoverFilename] = useState<string | undefined>(undefined);
   const [assignedTeam, setAssignedTeam] = useState(editingProject?.assignedTeam || "Team Alpha");
   const [dueDate, setDueDate] = useState(editingProject ? editingProject.dueDate.slice(0, 10) : "2026-11-15");
   const [isPublic, setIsPublic] = useState(editingProject ? editingProject.isPublic : true);
   const [allowedViewersText, setAllowedViewersText] = useState((editingProject?.allowedViewers || []).join(", "));
   const [phases, setPhases] = useState<ProjectPhaseProgress[]>(
     editingProject?.phases || [
-      { phase: ProjectPhaseType.SCRIPTING, percentage: 75 },
-      { phase: ProjectPhaseType.EDITING, percentage: 30 }
+      { phase: ProjectPhaseType.PLANNING, percentage: 0 }
     ]
   );
 
@@ -1645,11 +1656,19 @@ function MediaProjectModal({
       <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <span className="modal-title">{editingProject ? "Edit Media Project" : "New Media Project"}</span>
-          <button onClick={onClose}><X size={18} /></button>
+          <button type="button" onClick={onClose}><X size={18} /></button>
         </div>
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            if (!editingProject) {
+              onSubmit({
+                title,
+                ...(thumbnailUrl ? { thumbnailUrl } : {}),
+                ...(videoUrl ? { videoUrl } : {})
+              });
+              return;
+            }
             const allowedViewers = allowedViewersText
               .split(",")
               .map((s) => s.trim().toLowerCase())
@@ -1669,105 +1688,117 @@ function MediaProjectModal({
           <div className="modal-body">
             <div className="form-group">
               <label className="form-label">Project Title</label>
-              <input className="form-input" required value={title} onChange={(e) => setTitle(e.target.value)} />
+              <input
+                className="form-input"
+                required
+                placeholder="e.g. Q1 Product Launch Reel"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
             </div>
 
             <div className="form-group">
-              <label className="form-label">Media Thumbnail URL (16:9)</label>
-              <input className="form-input" required value={thumbnailUrl} onChange={(e) => setThumbnailUrl(e.target.value)} />
+              <label className="form-label">Cover (Optional · OAIFLow Drive)</label>
+              <OaiflowFileControl
+                value={{ thumbnailUrl, videoUrl, filename: coverFilename }}
+                onChange={(next) => {
+                  setThumbnailUrl(next.thumbnailUrl);
+                  setVideoUrl(next.videoUrl);
+                  setCoverFilename(next.filename);
+                }}
+              />
             </div>
 
-            <div className="form-group">
-              <label className="form-label">Video Stream / Preview URL (Optional)</label>
-              <input className="form-input" placeholder="https://..." value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} />
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-              <div className="form-group">
-                <label className="form-label">Assigned Team</label>
-                <select className="form-select" value={assignedTeam} onChange={(e) => setAssignedTeam(e.target.value)}>
-                  <option value="Team Alpha">Team Alpha</option>
-                  <option value="Team Bravo">Team Bravo</option>
-                  <option value="Team Charlie">Team Charlie</option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label className="form-label">Target Due Date</label>
-                <input className="form-input" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-              </div>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Visibility & Access Control</label>
-              <div style={{ display: "flex", gap: "16px", marginTop: "4px" }}>
-                <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px" }}>
-                  <input type="radio" checked={isPublic} onChange={() => setIsPublic(true)} /> Public (All Organization Members)
-                </label>
-                <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px" }}>
-                  <input type="radio" checked={!isPublic} onChange={() => setIsPublic(false)} /> Private (Restricted Viewers)
-                </label>
-              </div>
-            </div>
-
-            {!isPublic && (
-              <div className="form-group">
-                <label className="form-label">Allowed Viewer Emails (Comma separated)</label>
-                <input
-                  className="form-input"
-                  placeholder="client@brand.com, viewer@acme.local"
-                  value={allowedViewersText}
-                  onChange={(e) => setAllowedViewersText(e.target.value)}
-                />
-                <span className="form-help">Only admins and users with these emails will be allowed to view this project link.</span>
-              </div>
-            )}
-
-            <div className="form-group">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-                <label className="form-label">Phase Progress Metrics</label>
-                <button type="button" style={{ fontSize: "11px", color: "var(--primary-600)", fontWeight: 700 }} onClick={addPhase}>
-                  + Add Phase Metric
-                </button>
-              </div>
-
-              {phases.map((ph, idx) => (
-                <div key={idx} style={{ display: "flex", gap: "10px", alignItems: "center", marginBottom: "8px" }}>
-                  <select
-                    className="form-select"
-                    style={{ flex: 1 }}
-                    value={ph.phase}
-                    onChange={(e) => {
-                      const next = [...phases];
-                      next[idx].phase = e.target.value as any;
-                      setPhases(next);
-                    }}
-                  >
-                    {Object.values(ProjectPhaseType).map((pType) => (
-                      <option key={pType} value={pType}>{pType}</option>
-                    ))}
-                  </select>
-
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    style={{ flex: 1 }}
-                    value={ph.percentage}
-                    onChange={(e) => {
-                      const next = [...phases];
-                      next[idx].percentage = Number(e.target.value);
-                      setPhases(next);
-                    }}
-                  />
-                  <span style={{ width: "40px", fontSize: "12px", fontFamily: "DM Mono" }}>{ph.percentage}%</span>
-                  {phases.length > 1 && (
-                    <button type="button" onClick={() => removePhase(idx)} style={{ color: "#E11D48" }}>
-                      <X size={14} />
-                    </button>
-                  )}
+            {editingProject && (
+              <>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                  <div className="form-group">
+                    <label className="form-label">Assigned Team</label>
+                    <select className="form-select" value={assignedTeam} onChange={(e) => setAssignedTeam(e.target.value)}>
+                      <option value="Team Alpha">Team Alpha</option>
+                      <option value="Team Bravo">Team Bravo</option>
+                      <option value="Team Charlie">Team Charlie</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Target Due Date</label>
+                    <input className="form-input" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                  </div>
                 </div>
-              ))}
-            </div>
+
+                <div className="form-group">
+                  <label className="form-label">Visibility & Access Control</label>
+                  <div style={{ display: "flex", gap: "16px", marginTop: "4px" }}>
+                    <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px" }}>
+                      <input type="radio" checked={isPublic} onChange={() => setIsPublic(true)} /> Public (All Organization Members)
+                    </label>
+                    <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px" }}>
+                      <input type="radio" checked={!isPublic} onChange={() => setIsPublic(false)} /> Private (Restricted Viewers)
+                    </label>
+                  </div>
+                </div>
+
+                {!isPublic && (
+                  <div className="form-group">
+                    <label className="form-label">Allowed Viewer Emails (Comma separated)</label>
+                    <input
+                      className="form-input"
+                      placeholder="client@brand.com, viewer@acme.local"
+                      value={allowedViewersText}
+                      onChange={(e) => setAllowedViewersText(e.target.value)}
+                    />
+                    <span className="form-help">Only admins and users with these emails will be allowed to view this project link.</span>
+                  </div>
+                )}
+
+                <div className="form-group">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                    <label className="form-label">Phase Progress Metrics</label>
+                    <button type="button" style={{ fontSize: "11px", color: "var(--primary-600)", fontWeight: 700 }} onClick={addPhase}>
+                      + Add Phase Metric
+                    </button>
+                  </div>
+
+                  {phases.map((ph, idx) => (
+                    <div key={idx} style={{ display: "flex", gap: "10px", alignItems: "center", marginBottom: "8px" }}>
+                      <select
+                        className="form-select"
+                        style={{ flex: 1 }}
+                        value={ph.phase}
+                        onChange={(e) => {
+                          const next = [...phases];
+                          next[idx].phase = e.target.value as any;
+                          setPhases(next);
+                        }}
+                      >
+                        {Object.values(ProjectPhaseType).map((pType) => (
+                          <option key={pType} value={pType}>{pType}</option>
+                        ))}
+                      </select>
+
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        style={{ flex: 1 }}
+                        value={ph.percentage}
+                        onChange={(e) => {
+                          const next = [...phases];
+                          next[idx].percentage = Number(e.target.value);
+                          setPhases(next);
+                        }}
+                      />
+                      <span style={{ width: "40px", fontSize: "12px", fontFamily: "DM Mono" }}>{ph.percentage}%</span>
+                      {phases.length > 1 && (
+                        <button type="button" onClick={() => removePhase(idx)} style={{ color: "#E11D48" }}>
+                          <X size={14} />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
           <div className="modal-footer">
             <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>

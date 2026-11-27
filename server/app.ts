@@ -50,11 +50,19 @@ const contentRequestUpdateSchema = z.object({
 
 const mediaProjectCreateSchema = z.object({
   title: z.string().trim().min(1).max(200),
-  thumbnailUrl: z.string().trim().min(1).max(1000),
+  thumbnailUrl: z.string().trim().max(1000).optional().default(""),
   videoUrl: z.string().trim().max(1000).optional().default(""),
-  phases: z.array(projectPhaseSchema).min(1),
-  assignedTeam: z.string().trim().min(1).max(100),
-  dueDate: z.string().datetime(),
+  phases: z
+    .array(projectPhaseSchema)
+    .min(1)
+    .optional()
+    .default([{ phase: ProjectPhaseType.PLANNING, percentage: 0 }]),
+  assignedTeam: z.string().trim().min(1).max(100).optional().default("Team Alpha"),
+  dueDate: z
+    .string()
+    .datetime()
+    .optional()
+    .default(() => new Date(Date.now() + 14 * 86_400_000).toISOString()),
   isPublic: z.boolean().default(true),
   allowedViewers: z.array(z.string().trim().toLowerCase()).optional().default([]),
   organizationId: z.string().optional()
@@ -62,7 +70,7 @@ const mediaProjectCreateSchema = z.object({
 
 const mediaProjectPutSchema = z.object({
   title: z.string().trim().min(1).max(200),
-  thumbnailUrl: z.string().trim().min(1).max(1000),
+  thumbnailUrl: z.string().trim().max(1000).optional().default(""),
   videoUrl: z.string().trim().max(1000).optional().default(""),
   phases: z.array(projectPhaseSchema).min(1),
   assignedTeam: z.string().trim().min(1).max(100),

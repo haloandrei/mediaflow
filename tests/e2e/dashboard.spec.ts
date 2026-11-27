@@ -18,10 +18,17 @@ test("renders MediaFlow 3-pane dashboard, manages content requests, and checks r
   await expect(page.getByRole("heading", { name: "Media Projects" })).toBeVisible();
   await expect(page.getByText("Product Launch Video").first()).toBeVisible();
 
-  // Open New Project Modal
+  // Open New Project Modal — only title and optional OAIFLow cover control
   await page.getByRole("button", { name: "New Project" }).first().click();
   await expect(page.locator(".modal-dialog")).toContainText("New Media Project");
+  await expect(page.getByRole("button", { name: "Upload file" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Choose from OAIFLow" })).toBeVisible();
+  await expect(page.locator(".modal-dialog")).not.toContainText("Phase Progress Metrics");
   await page.locator("input.form-input").first().fill("E2E Test Commercial Reel");
+  await page.getByRole("button", { name: "Choose from OAIFLow" }).click();
+  await expect(page.locator(".oaiflow-picker-dialog")).toBeVisible();
+  await page.locator(".oaiflow-picker-dialog .drive-media-stage").first().click();
+  await expect(page.locator(".oaiflow-cover-preview")).toBeVisible();
   await page.getByRole("button", { name: "Create Project" }).click();
 
   // Verify created project card is visible

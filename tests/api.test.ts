@@ -99,6 +99,18 @@ describe("MediaFlow API - Media Projects", () => {
     expect(response.body.data[0].phases[0]).toHaveProperty("percentage");
   });
 
+  it("creates a new media project with just a title and optional cover", async () => {
+    const response = await request(app)
+      .post("/api/v1/media-projects")
+      .send({ title: "Minimal Title Only Project" })
+      .expect(201);
+
+    expect(response.body.id).toBeDefined();
+    expect(response.body.title).toBe("Minimal Title Only Project");
+    expect(response.body.thumbnailUrl).toBe("");
+    expect(response.body.phases).toHaveLength(1);
+  });
+
   it("creates a new media project according to API contract", async () => {
     const newProject = {
       title: "Product Launch Video",
