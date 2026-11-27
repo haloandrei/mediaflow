@@ -1,14 +1,21 @@
 import {
   type ContentRequest,
+  type DriveFolder,
+  type DriveMediaFile,
   type MediaProject,
   type NotificationItem,
   type Organization,
   type OrgInvite,
   type OrgMember,
+  type PipelineRun,
   ProjectPhaseType,
   RequestStage,
   RequestStatus
 } from "../src/types.ts";
+
+export interface DevDriveFileRecord extends DriveMediaFile {
+  ownerUserId?: string;
+}
 
 export interface StoreData {
   organizations: Organization[];
@@ -17,6 +24,9 @@ export interface StoreData {
   contentRequests: ContentRequest[];
   mediaProjects: MediaProject[];
   notifications: NotificationItem[];
+  pipelineRuns: PipelineRun[];
+  devDriveFolders: DriveFolder[];
+  devDriveFiles: DevDriveFileRecord[];
 }
 
 export const seedData: StoreData = {
@@ -276,6 +286,91 @@ export const seedData: StoreData = {
       type: "project",
       read: true,
       createdAt: "2026-08-19T14:00:00.000Z"
+    }
+  ],
+  pipelineRuns: [],
+  devDriveFolders: [
+    {
+      id: "folder-mediaflow-studio",
+      name: "MediaFlow Studio",
+      parentId: null,
+      createdAt: "2026-11-20T09:00:00.000Z",
+      updatedAt: "2026-11-20T09:00:00.000Z"
+    },
+    {
+      id: "folder-campaign-assets",
+      name: "Campaign Assets",
+      parentId: "folder-mediaflow-studio",
+      createdAt: "2026-11-21T10:00:00.000Z",
+      updatedAt: "2026-11-21T10:00:00.000Z"
+    }
+  ],
+  devDriveFiles: [
+    {
+      id: "11111111-1111-4111-8111-111111111001",
+      folderId: "folder-mediaflow-studio",
+      filename: "creator-walkthrough-portrait-9x16.mp4",
+      description: "Vertical creator presenter walkthrough (9:16)",
+      mimeType: "video/mp4",
+      sizeBytes: 4_820_112,
+      createdAt: "2026-11-24T11:00:00.000Z",
+      kind: "video",
+      orientation: "portrait",
+      width: 480,
+      height: 832,
+      durationSeconds: 8,
+      streamUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+      posterUrl: "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=540&h=960&q=80",
+      thumbnailUrl: "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=540&h=960&q=80"
+    },
+    {
+      id: "11111111-1111-4111-8111-111111111002",
+      folderId: "folder-mediaflow-studio",
+      filename: "product-showcase-landscape-16x9.mp4",
+      description: "Studio desk wide showcase (16:9)",
+      mimeType: "video/mp4",
+      sizeBytes: 7_940_224,
+      createdAt: "2026-11-24T12:30:00.000Z",
+      kind: "video",
+      orientation: "landscape",
+      width: 832,
+      height: 480,
+      durationSeconds: 12,
+      streamUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+      posterUrl: "https://images.unsplash.com/photo-1536240478700-b869070f9279?auto=format&fit=crop&w=960&h=540&q=80",
+      thumbnailUrl: "https://images.unsplash.com/photo-1536240478700-b869070f9279?auto=format&fit=crop&w=960&h=540&q=80"
+    },
+    {
+      id: "11111111-1111-4111-8111-111111111003",
+      folderId: "folder-mediaflow-studio",
+      filename: "target-avatar-studio-portrait.png",
+      description: "Target presenter avatar reference",
+      mimeType: "image/png",
+      sizeBytes: 1_240_512,
+      createdAt: "2026-11-25T09:15:00.000Z",
+      kind: "image",
+      orientation: "portrait",
+      width: 576,
+      height: 1024,
+      streamUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=576&h=1024&q=80",
+      posterUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=576&h=1024&q=80",
+      thumbnailUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=576&h=1024&q=80"
+    },
+    {
+      id: "11111111-1111-4111-8111-111111111004",
+      folderId: "folder-mediaflow-studio",
+      filename: "minimal-studio-bg-landscape.png",
+      description: "Warm minimal studio background plate",
+      mimeType: "image/png",
+      sizeBytes: 1_520_880,
+      createdAt: "2026-11-25T09:20:00.000Z",
+      kind: "image",
+      orientation: "landscape",
+      width: 1024,
+      height: 576,
+      streamUrl: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1024&h=576&q=80",
+      posterUrl: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1024&h=576&q=80",
+      thumbnailUrl: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1024&h=576&q=80"
     }
   ]
 };

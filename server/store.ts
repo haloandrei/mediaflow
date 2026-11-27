@@ -22,7 +22,10 @@ export class JsonStore {
         invites: stored.invites ?? clone(seedData.invites),
         contentRequests: stored.contentRequests ?? clone(seedData.contentRequests),
         mediaProjects: stored.mediaProjects ?? clone(seedData.mediaProjects),
-        notifications: stored.notifications ?? clone(seedData.notifications)
+        notifications: stored.notifications ?? clone(seedData.notifications),
+        pipelineRuns: stored.pipelineRuns ?? clone(seedData.pipelineRuns),
+        devDriveFolders: stored.devDriveFolders ?? clone(seedData.devDriveFolders),
+        devDriveFiles: stored.devDriveFiles ?? clone(seedData.devDriveFiles)
       };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;

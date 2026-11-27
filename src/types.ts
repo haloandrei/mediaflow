@@ -136,3 +136,109 @@ export interface MediaProjectsResponse {
   data: MediaProject[];
   total: number;
 }
+
+export type DriveOrientation = "landscape" | "portrait" | "square";
+export type DriveMediaKind = "image" | "video" | "audio" | "other";
+
+export interface DriveFolder {
+  id: string;
+  name: string;
+  parentId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DriveMediaFile {
+  id: string;
+  folderId: string | null;
+  filename: string;
+  description: string | null;
+  mimeType: string;
+  sizeBytes: number | null;
+  createdAt: string;
+  kind: DriveMediaKind;
+  orientation: DriveOrientation;
+  streamUrl: string;
+  posterUrl: string;
+  thumbnailUrl: string;
+  durationSeconds?: number;
+  width?: number;
+  height?: number;
+}
+
+export type PipelineStepId =
+  | "extract"
+  | "asset_prep"
+  | "video_gen"
+  | "lipsync"
+  | "postprocess";
+
+export type PipelineStepStatus =
+  | "pending"
+  | "skipped"
+  | "queued"
+  | "running"
+  | "ready"
+  | "failed";
+
+export interface PipelineModelSpec {
+  id: string;
+  step: PipelineStepId;
+  label: string;
+  category: string;
+  sota: boolean;
+  recommended?: boolean;
+  summary: string;
+}
+
+export interface PipelineJobRecord {
+  id: string;
+  step: PipelineStepId;
+  model: string;
+  status: "queued" | "running" | "ready" | "failed";
+  fileId?: string;
+  error?: string;
+  createdAt: string;
+  finishedAt?: string | null;
+}
+
+export interface PipelineRun {
+  id: string;
+  organizationId: string;
+  title: string;
+  campaignId?: string;
+  folderId: string;
+  folderName: string;
+  orientation: "landscape" | "portrait";
+  sourceFileIds: string[];
+  artifacts: {
+    poseFileId?: string;
+    depthFileId?: string;
+    maskFileId?: string;
+    avatarFileId?: string;
+    backgroundFileId?: string;
+    generatedVideoFileId?: string;
+    lipSyncedVideoFileId?: string;
+    finalVideoFileId?: string;
+    audioFileId?: string;
+  };
+  steps: Record<PipelineStepId, PipelineStepStatus>;
+  jobs: PipelineJobRecord[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InfoelSchedulerStatus {
+  connected: boolean;
+  mode: "oaiflow" | "dev";
+  models: string[];
+  limits?: {
+    allowed: boolean;
+    runsPerDay: number;
+    runsPerMinute: number;
+  };
+  usage?: {
+    runsLastMinute: number;
+    runsLastDay: number;
+  };
+}

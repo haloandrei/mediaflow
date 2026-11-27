@@ -26,6 +26,7 @@ import {
   X
 } from "lucide-react";
 import { api, setActiveOrgHeader } from "./api.ts";
+import { MediaPipelineStudio } from "./components/MediaPipelineStudio.tsx";
 import {
   type ContentRequest,
   type MediaProject,
@@ -42,9 +43,12 @@ import {
 } from "./types.ts";
 
 export function App() {
+  const initialQuery = useMemo(() => new URLSearchParams(window.location.search), []);
   // Navigation & View state
   const [navExpanded, setNavExpanded] = useState(false);
-  const [activeTab, setActiveTab] = useState<"dashboard" | "projects" | "requests" | "calendar" | "reports" | "team">("dashboard");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "pipeline" | "projects" | "requests" | "calendar" | "reports" | "team">(
+    initialQuery.get("tab") === "pipeline" ? "pipeline" : "dashboard"
+  );
 
   // User & Org state
   const [session, setSession] = useState<SessionUser | null>(null);
@@ -356,6 +360,17 @@ export function App() {
           </button>
 
           <button
+            className={`nav-item ${activeTab === "pipeline" ? "active" : ""}`}
+            onClick={() => setActiveTab("pipeline")}
+            title="Media Pipeline"
+          >
+            <div className="nav-item-icon">
+              <Sparkles size={18} />
+            </div>
+            {navExpanded && <span className="nav-item-label">Media Pipeline</span>}
+          </button>
+
+          <button
             className={`nav-item ${activeTab === "projects" ? "active" : ""}`}
             onClick={() => setActiveTab("projects")}
             title="Media Projects"
@@ -443,6 +458,12 @@ export function App() {
                 onClick={() => setActiveTab("dashboard")}
               >
                 Dashboard
+              </button>
+              <button
+                className={`header-tab-btn ${activeTab === "pipeline" ? "active" : ""}`}
+                onClick={() => setActiveTab("pipeline")}
+              >
+                Media Pipeline
               </button>
               <button
                 className={`header-tab-btn ${activeTab === "projects" ? "active" : ""}`}
@@ -1168,6 +1189,19 @@ export function App() {
         )}
 
         {/* Alternate Tab: Team & Roles View */}
+        {activeTab === "pipeline" && (
+          <div className="workspace-container pipeline-container">
+            <MediaPipelineStudio
+              canEdit={canEdit}
+              initialCampaignId={initialQuery.get("campaignId") || undefined}
+              initialFolderName={initialQuery.get("folder") || "MediaFlow Studio"}
+              returnUrl={initialQuery.get("returnUrl") || undefined}
+              onToast={showToast}
+              onInspectVideo={(video) => setPlayingVideo(video)}
+            />
+          </div>
+        )}
+
         {activeTab === "team" && (
           <div className="workspace-container">
             <main className="main-workspace" style={{ width: "100%" }}>

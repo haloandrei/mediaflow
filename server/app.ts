@@ -15,6 +15,7 @@ import {
   RequestStatus
 } from "../src/types.ts";
 import { AuthError, type RequestPrincipal, SharedSessionVerifier } from "./auth.ts";
+import { registerPipelineRoutes } from "./pipeline-routes.ts";
 import { JsonStore } from "./store.ts";
 
 class HttpError extends Error {
@@ -135,7 +136,18 @@ export async function createApp(store = new JsonStore()) {
 
   const app = express();
   app.disable("x-powered-by");
-  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+  app.use(helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        imgSrc: ["'self'", "https:", "data:", "blob:"],
+        mediaSrc: ["'self'", "https:", "data:", "blob:"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'"],
+      },
+    },
+  }));
   app.use(cors({ origin: process.env.CORS_ORIGIN?.split(",") ?? true, credentials: true }));
   app.use(express.json({ limit: "2mb" }));
 
@@ -668,6 +680,8 @@ export async function createApp(store = new JsonStore()) {
     });
     res.json({ ok: true });
   }));
+
+  registerPipelineRoutes(api, store, { requireRoles, asyncRoute });
 
   app.use("/api/v1", api);
 

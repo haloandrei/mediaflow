@@ -2,6 +2,9 @@ import type {
   ApiErrorBody,
   ContentRequest,
   ContentRequestsResponse,
+  DriveFolder,
+  DriveMediaFile,
+  InfoelSchedulerStatus,
   MediaProject,
   MediaProjectsResponse,
   NotificationItem,
@@ -9,6 +12,11 @@ import type {
   OrgInvite,
   OrgMember,
   OrgRole,
+  PipelineJobRecord,
+  PipelineModelSpec,
+  PipelineRun,
+  PipelineStepId,
+  PipelineStepStatus,
   ProjectPhaseProgress,
   SessionUser
 } from "./types.ts";
@@ -243,5 +251,121 @@ export const api = {
     return request<void>("/api/v1/notifications/clear", {
       method: "POST"
     });
+  },
+
+  // OAIFLow Drive Media Library & InfoelAI Pipeline
+  async getDriveFolders(defaultName = "MediaFlow Studio"): Promise<{ folders: DriveFolder[]; designatedFolder: DriveFolder }> {
+    return request(`/api/v1/drive/folders?defaultName=${encodeURIComponent(defaultName)}`);
+  },
+
+  async createDriveFolder(name: string): Promise<{ folder: DriveFolder }> {
+    return request("/api/v1/drive/folders", {
+      method: "POST",
+      body: JSON.stringify({ name })
+    });
+  },
+
+  async getDriveFiles(folderId?: string): Promise<{ files: DriveMediaFile[] }> {
+    const query = folderId ? `?folderId=${encodeURIComponent(folderId)}` : "";
+    return request(`/api/v1/drive/files${query}`);
+  },
+
+  async uploadDriveFile(file: File, folderId?: string): Promise<{ file: DriveMediaFile }> {
+    const params = new URLSearchParams({
+      filename: file.name,
+      contentType: file.type || "application/octet-stream"
+    });
+    if (folderId) params.set("folderId", folderId);
+    const headers = new Headers({ "Content-Type": "application/octet-stream", Accept: "application/json" });
+    if (currentActiveOrgId) headers.set("x-organization-id", currentActiveOrgId);
+    const response = await fetch(`/api/v1/drive/upload?${params.toString()}`, {
+      method: "POST",
+      headers,
+      body: file,
+      credentials: "include"
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new ApiError(
+        response.status,
+        payload?.error?.code ?? "UPLOAD_FAILED",
+        payload?.error?.message ?? "Failed to upload file to OAIFLow Drive."
+      );
+    }
+    return payload;
+  },
+
+  async getPipelineModels(): Promise<{ models: PipelineModelSpec[]; scheduler: InfoelSchedulerStatus }> {
+    return request("/api/v1/pipeline/models");
+  },
+
+  async getPipelineRuns(campaignId?: string): Promise<{ runs: PipelineRun[] }> {
+    const query = campaignId ? `?campaignId=${encodeURIComponent(campaignId)}` : "";
+    return request(`/api/v1/pipeline/runs${query}`);
+  },
+
+  async createPipelineRun(data: {
+    title?: string;
+    campaignId?: string;
+    folderId?: string;
+    folderName?: string;
+    orientation?: "landscape" | "portrait";
+    sourceFileIds?: string[];
+  }): Promise<{ run: PipelineRun }> {
+    return request("/api/v1/pipeline/runs", {
+      method: "POST",
+      body: JSON.stringify(data)
+    });
+  },
+
+  async updatePipelineRun(
+    id: string,
+    data: {
+      orientation?: "landscape" | "portrait";
+      sourceFileIds?: string[];
+      artifacts?: Partial<PipelineRun["artifacts"]>;
+      stepStates?: Partial<Record<PipelineStepId, PipelineStepStatus>>;
+    }
+  ): Promise<{ run: PipelineRun }> {
+    return request(`/api/v1/pipeline/runs/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data)
+    });
+  },
+
+  async executePipelineStep(
+    runId: string,
+    data: {
+      step: PipelineStepId;
+      model: string;
+      prompt?: string;
+      negativePrompt?: string;
+      aspectRatio?: "16:9" | "9:16" | "1:1";
+      durationSeconds?: number;
+      assetRole?: "avatar" | "background";
+      sourceFileId?: string;
+      startImageFileId?: string;
+      poseFileId?: string;
+      depthFileId?: string;
+      maskFileId?: string;
+      audioFileId?: string;
+      referenceFileIds?: string[];
+      extractors?: string[];
+      targetLabel?: string;
+      fps?: number;
+      upscaleFactor?: 1 | 2 | 4;
+      ttsText?: string;
+      ttsLanguage?: "en" | "ro";
+    }
+  ): Promise<{ run: PipelineRun; job: PipelineJobRecord; file?: DriveMediaFile }> {
+    return request(`/api/v1/pipeline/runs/${runId}/execute`, {
+      method: "POST",
+      body: JSON.stringify(data)
+    });
+  },
+
+  async pollPipelineJob(runId: string, jobId: string, assetRole?: "avatar" | "background"): Promise<{ run: PipelineRun; job: PipelineJobRecord }> {
+    const query = assetRole ? `?assetRole=${assetRole}` : "";
+    return request(`/api/v1/pipeline/runs/${runId}/jobs/${jobId}${query}`);
   }
 };

@@ -256,3 +256,75 @@ describe("Organizations, Roles & Private Project Permissions", () => {
     }
   });
 });
+
+describe("OAIFLow Drive Media Library & 5-Step InfoelAI Pipeline", () => {
+  it("lists designated Drive folder, uploads media, and executes optional pipeline steps", async () => {
+    const foldersRes = await request(app).get("/api/v1/drive/folders").expect(200);
+    expect(foldersRes.body.designatedFolder.name).toBe("MediaFlow Studio");
+
+    const filesRes = await request(app)
+      .get(`/api/v1/drive/files?folderId=${foldersRes.body.designatedFolder.id}`)
+      .expect(200);
+    expect(filesRes.body.files.length).toBeGreaterThanOrEqual(2);
+    expect(filesRes.body.files.some((f: any) => f.orientation === "portrait")).toBe(true);
+    expect(filesRes.body.files.some((f: any) => f.orientation === "landscape")).toBe(true);
+
+    const uploadRes = await request(app)
+      .post(`/api/v1/drive/upload?filename=clip-9x16-portrait.mp4&contentType=video/mp4&folderId=${foldersRes.body.designatedFolder.id}`)
+      .set("Content-Type", "application/octet-stream")
+      .send(Buffer.from("fake-mp4-bytes"))
+      .expect(201);
+    expect(uploadRes.body.file.orientation).toBe("portrait");
+
+    const modelsRes = await request(app).get("/api/v1/pipeline/models").expect(200);
+    const modelIds = modelsRes.body.models.map((m: any) => m.id);
+    expect(modelIds).toContain("depth-anything-3");
+    expect(modelIds).toContain("sam3");
+    expect(modelIds).toContain("flux2-klein-4b");
+    expect(modelIds).toContain("wan2.2-vace-14b");
+    expect(modelIds).toContain("infinitetalk");
+    expect(modelIds).toContain("gimm-vfi");
+    expect(modelIds).toContain("seedvr2");
+
+    const runRes = await request(app)
+      .post("/api/v1/pipeline/runs")
+      .send({
+        title: "Campaign Launch Pipeline",
+        orientation: "portrait",
+        sourceFileIds: [uploadRes.body.file.id],
+      })
+      .expect(201);
+    const runId = runRes.body.run.id;
+
+    // Skip step 1 optionally, run step 2 FLUX asset prep, then step 3 WAN VACE
+    const skipRes = await request(app)
+      .patch(`/api/v1/pipeline/runs/${runId}`)
+      .send({ stepStates: { extract: "skipped" } })
+      .expect(200);
+    expect(skipRes.body.run.steps.extract).toBe("skipped");
+
+    const fluxRes = await request(app)
+      .post(`/api/v1/pipeline/runs/${runId}/execute`)
+      .send({
+        step: "asset_prep",
+        model: "flux2-klein-4b",
+        assetRole: "avatar",
+        prompt: "Studio presenter avatar",
+      })
+      .expect(202);
+    expect(fluxRes.body.run.steps.asset_prep).toBe("ready");
+    expect(fluxRes.body.run.artifacts.avatarFileId).toBeTruthy();
+
+    const wanRes = await request(app)
+      .post(`/api/v1/pipeline/runs/${runId}/execute`)
+      .send({
+        step: "video_gen",
+        model: "wan2.2-vace-14b",
+        prompt: "Presenter talking smoothly",
+        durationSeconds: 5,
+      })
+      .expect(202);
+    expect(wanRes.body.run.steps.video_gen).toBe("ready");
+    expect(wanRes.body.run.artifacts.generatedVideoFileId).toBeTruthy();
+  });
+});
